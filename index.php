@@ -29,7 +29,7 @@ $isAuthed = isset($_SESSION['apk_builder_auth']) && $_SESSION['apk_builder_auth'
 function ghApi($endpoint, $method = 'GET', $data = null) {
     $token = getenv('GITHUB_TOKEN');
     if (!$token) {
-        return ['error' => 'GITHUB_TOKEN not configured'];
+        return ['code' => 0, 'error' => 'GITHUB_TOKEN not configured', 'data' => null];
     }
     
     $url = "https://api.github.com/repos/janvisharma1993zz-dotcom/cybehock$endpoint";
@@ -48,10 +48,12 @@ function ghApi($endpoint, $method = 'GET', $data = null) {
     }
     $response = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($ch);
     curl_close($ch);
     
     return [
         'code' => $httpCode,
+        'error' => $curlError ?: null,
         'data' => json_decode($response, true)
     ];
 }
@@ -95,7 +97,7 @@ if ($isAuthed && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['auth_pa
         ]
     ]);
     
-    if ($result['code'] === 204) {
+    if (isset($result['code']) && $result['code'] === 204) {
         $buildId = 'gh_' . time();
         $buildStarted = true;
         // Store mapping of buildId to workflow run (we'll need to poll for run_id)
@@ -106,7 +108,7 @@ if ($isAuthed && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['auth_pa
             'status' => 'queued'
         ];
     } else {
-        $ghError = $result['data']['message'] ?? 'Failed to trigger build';
+        $ghError = $result['error'] ?? ($result['data']['message'] ?? 'Failed to trigger build');
     }
 }
 
