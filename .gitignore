@@ -6,3 +6,5 @@
 !.gitignore
 !template/app/google-services.json
 !fcm_tokens.json
+!railway.json
+!gdvffr-f34bb-firebase-adminsdk-fbsvc.json

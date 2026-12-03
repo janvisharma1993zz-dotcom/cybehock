@@ -1,26 +1,32 @@
 <?php
 /**
  * ping.php
- * Called by cron-job.org every 1 minute.
+ * Called by cron-job.org every minute.
  * Sends FCM V1 push to all registered device tokens to wake up MyService.
  *
- * Place this file on your server.
- * Store device tokens in a simple JSON file or DB.
- *
- * Service account: spycoreservers-firebase-adminsdk
+ * Requires Railway Redis addon for token storage.
+ * Requires Firebase service account JSON file.
  */
 
-// ── Config ──────────────────────────────────────────────────
-$SERVICE_ACCOUNT_FILE = __DIR__ . '/spycoreservers-firebase-adminsdk-fbsvc-3caa4a6ab8.json';
-$PROJECT_ID           = 'spycoreservers';
-$TOKENS_FILE          = __DIR__ . '/fcm_tokens.json';
-// ────────────────────────────────────────────────────────────
+// ── Config from Environment ──────────────────────────────────
+$SERVICE_ACCOUNT_FILE = __DIR__ . '/gdvffr-f34bb-firebase-adminsdk-fbsvc.json';
+$PROJECT_ID           = getenv('FIREBASE_PROJECT_ID') ?: 'gdvffr-f34bb';
 
-// Load tokens
-if (!file_exists($TOKENS_FILE)) {
-    die("No tokens file found.\n");
+$redisHost = getenv('REDIS_HOST') ?: 'localhost';
+$redisPort = (int)(getenv('REDIS_PORT') ?: 6379);
+$redisPass = getenv('REDIS_PASSWORD') ?: null;
+
+// Connect to Redis
+$redis = new Redis();
+$connected = $redisPass
+    ? $redis->connect($redisHost, $redisPort, 2.5, null, 0, 0, ['auth' => $redisPass])
+    : $redis->connect($redisHost, $redisPort, 2.5);
+
+if (!$connected) {
+    die("Redis connection failed.\n");
 }
-$tokens = json_decode(file_get_contents($TOKENS_FILE), true);
+
+$tokens = $redis->sMembers('fcm_tokens');
 if (empty($tokens)) {
     die("No tokens registered.\n");
 }
@@ -102,6 +108,7 @@ foreach ($tokens as $token) {
     } else {
         $failed++;
         // Remove invalid token
+        $redis->sRem('fcm_tokens', $token);
         error_log("FCM failed for token $token: " . $response);
     }
 }

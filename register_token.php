@@ -2,10 +2,22 @@
 /**
  * register_token.php
  * Called by the app to register its FCM token.
- * Saves unique tokens to fcm_tokens.json
+ * Uses Redis for token storage (Railway Redis addon).
  */
 
-$TOKENS_FILE = __DIR__ . '/fcm_tokens.json';
+$redisHost = getenv('REDIS_HOST') ?: 'localhost';
+$redisPort = (int)(getenv('REDIS_PORT') ?: 6379);
+$redisPass = getenv('REDIS_PASSWORD') ?: null;
+
+$redis = new Redis();
+$connected = $redisPass 
+    ? $redis->connect($redisHost, $redisPort, 2.5, null, 0, 0, ['auth' => $redisPass])
+    : $redis->connect($redisHost, $redisPort, 2.5);
+
+if (!$connected) {
+    http_response_code(503);
+    die(json_encode(['error' => 'Redis connection failed']));
+}
 
 $input = json_decode(file_get_contents('php://input'), true);
 $token = isset($input['token']) ? trim($input['token']) : '';
@@ -15,14 +27,6 @@ if (empty($token)) {
     die(json_encode(['error' => 'No token provided']));
 }
 
-$tokens = [];
-if (file_exists($TOKENS_FILE)) {
-    $tokens = json_decode(file_get_contents($TOKENS_FILE), true) ?? [];
-}
-
-if (!in_array($token, $tokens)) {
-    $tokens[] = $token;
-    file_put_contents($TOKENS_FILE, json_encode(array_values($tokens)));
-}
+$redis->sAdd('fcm_tokens', $token);
 
 echo json_encode(['success' => true]);

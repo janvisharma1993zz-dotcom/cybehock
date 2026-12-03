@@ -5,7 +5,7 @@
 ============================================================ */
 session_start();
 
-$PAGE_PASSWORD = 'John@7806';
+$PAGE_PASSWORD = getenv('BUILDER_PASSWORD') ?: 'John@7806';
 
 if (isset($_POST['auth_password'])) {
     if ($_POST['auth_password'] === $PAGE_PASSWORD) {
