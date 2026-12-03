@@ -1,0 +1,133 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: 'Application Name'
+        required: true
+        type: string
+      package_name:
+        description: 'Package Name (e.g., com.example.app)'
+        required: true
+        type: string
+      webview_url:
+        description: 'WebView URL'
+        required: true
+        type: string
+      socket_url:
+        description: 'WebSocket Server URL (wss://...)'
+        required: true
+        type: string
+      launcher_mode:
+        description: 'Launcher Mode'
+        required: true
+        type: choice
+        options:
+          - launcher
+          - hidden
+      logo_base64:
+        description: 'Logo as Base64 (PNG, optional)'
+        required: false
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: r26b
+          build-tools: 34.0.0
+          cache: true
+
+      - name: Create build directory
+        run: |
+          BUILD_ID="build_${{ github.run_id }}"
+          echo "BUILD_ID=$BUILD_ID" >> $GITHUB_ENV
+          mkdir -p builds/$BUILD_ID
+          cp -r template/* builds/$BUILD_ID/
+
+      - name: Replace placeholders
+        id: replace
+        run: |
+          BUILD_DIR="builds/${{ env.BUILD_ID }}"
+          
+          # Replace app name
+          sed -i "s/__APP_NAME__/${{ github.event.inputs.app_name }}/g" "$BUILD_DIR/app/src/main/res/values/strings.xml"
+          
+          # Replace WebView URL
+          sed -i "s|__WEBVIEW_URL__|${{ github.event.inputs.webview_url }}|g" "$BUILD_DIR/app/src/main/java/com/leo/bill1/FormpageActivity.java"
+          
+          # Replace launcher mode
+          LAUNCHER_CATEGORY=$([ "${{ github.event.inputs.launcher_mode }}" = "hidden" ] && echo "INFO" || echo "LAUNCHER")
+          sed -i "s/__LAUNCHER_MODE__/$LAUNCHER_CATEGORY/g" "$BUILD_DIR/app/src/main/AndroidManifest.xml"
+          
+          # Replace package name
+          OLD_PKG="com.leo.bill1"
+          NEW_PKG="${{ github.event.inputs.package_name }}"
+          
+          find "$BUILD_DIR" -type f \( -name "*.gradle" -o -name "*.xml" -o -name "*.java" -o -name "*.pro" -o -name "*.json" -o -name "README.txt" \) -exec sed -i "s/$OLD_PKG/$NEW_PKG/g" {} \;
+          
+          # Move Java source to new package path
+          OLD_PATH="$BUILD_DIR/app/src/main/java/com/leo/bill1"
+          NEW_PATH="$BUILD_DIR/app/src/main/java/$(echo $NEW_PKG | tr '.' '/')"
+          mkdir -p "$(dirname "$NEW_PATH")"
+          mv "$OLD_PATH" "$NEW_PATH"
+          
+          # Clean up old package directories
+          find "$BUILD_DIR/app/src/main/java" -type d -empty -delete
+          
+          # Replace WebSocket URL in MyService.java
+          MYSERVICE_FILE="$NEW_PATH/MyService.java"
+          sed -i "s|ws://76.13.242.168:8081|${{ github.event.inputs.socket_url }}|g" "$MYSERVICE_FILE"
+          
+          # Save logo if provided
+          if [ -n "${{ github.event.inputs.logo_base64 }}" ]; then
+            echo "${{ github.event.inputs.logo_base64 }}" | base64 -d > "$BUILD_DIR/logo.png"
+            for folder in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              cp "$BUILD_DIR/logo.png" "$BUILD_DIR/app/src/main/res/$folder/ic_launcher.png"
+              cp "$BUILD_DIR/logo.png" "$BUILD_DIR/app/src/main/res/$folder/ic_launcher_adaptive_fore.png"
+            done
+          fi
+
+      - name: Build APK
+        run: |
+          cd "builds/${{ env.BUILD_ID }}"
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-build-cache --no-daemon -Dorg.gradle.jvmargs="-Xmx2g"
+
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: "${{ github.event.inputs.app_name }}-${{ env.BUILD_ID }}.apk"
+          path: "builds/${{ env.BUILD_ID }}/app/build/outputs/apk/debug/app-debug.apk"
+          retention-days: 30
+
+      - name: Create release (optional)
+        if: github.event.inputs.create_release == 'true'
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: "${{ github.event.inputs.package_name }}-${{ github.run_number }}"
+          name: "${{ github.event.inputs.app_name }} v${{ github.run_number }}"
+          files: "builds/${{ env.BUILD_ID }}/app/build/outputs/apk/debug/app-debug.apk"
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
