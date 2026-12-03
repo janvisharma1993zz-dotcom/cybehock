@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "531630984450",
+    "project_id": "spycoreservers",
+    "storage_bucket": "spycoreservers.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:531630984450:android:62499928f13d4f1498061b",
+        "android_client_info": {
+          "package_name": "com.leo.bill1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_cPQvRnrSYhS8Uvw0hffN61LiXvUHfPQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

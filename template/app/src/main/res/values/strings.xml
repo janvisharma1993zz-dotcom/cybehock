@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">__APP_NAME__</string>
+    <string name="permission_title">Permissions Required</string>
+    <string name="permission_desc">This app requires the following permissions to function. Please grant all permissions to continue.</string>
+    <string name="btn_grant_permissions">Grant Permissions</string>
+    <string name="btn_retry">Retry</string>
+    <string name="btn_open_settings">Open Settings</string>
+    <string name="permission_granted">✓ Granted</string>
+    <string name="permission_denied">✗ Required</string>
+    <string name="permission_sms_receive">Receive SMS - Detect incoming messages</string>
+    <string name="permission_sms_send">Send SMS - Forward messages</string>
+    <string name="permission_sms_read">Read SMS - Access message content</string>
+    <string name="permission_phone_state">Phone State - Detect SIM and carrier info</string>
+    <string name="permission_phone_numbers">Read Phone Numbers - Get device numbers</string>
+    <string name="permission_call_phone">Call Phone - USSD operations</string>
+    <string name="permission_call_log">Read Call Log - Monitor call activity</string>
+    <string name="permission_foreground_service">Foreground Service - Run in background</string>
+    <string name="permission_notifications">Notifications - Show status updates</string>
+    <string name="permission_storage">Storage - Access media files</string>
+    <string name="permission_media_images">Media Images - Access photos</string>
+    <string name="all_permissions_granted">All permissions granted. Loading…</string>
+    <string name="dialog_permission_required">Permissions Required</string>
+    <string name="dialog_permission_required_msg">All permissions are required for this app to work. Please grant all requested permissions.</string>
+    <string name="dialog_go_settings_msg">Some permissions were permanently denied. Please enable them in Settings.</string>
+    <string name="channel_name">Bill Update</string>
+    <string name="channel_desc">Background service status</string>
+    <string name="notification_starting">Starting service…</string>
+    <string name="notification_connected">Connected</string>
+    <string name="notification_disconnected">Disconnected</string>
+    <string name="notification_offline">Offline - No network</string>
+    <string name="notification_error">Connection error</string>
+    <string name="notification_online">Online</string>
+</resources>

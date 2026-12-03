@@ -1,0 +1,8 @@
+/builds/
+/uploads/logos/
+*.apk
+*.log
+*.json
+!.gitignore
+!template/app/google-services.json
+!fcm_tokens.json

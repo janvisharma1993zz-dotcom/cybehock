@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon foreground - "B" for Bill Update -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Circle background -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,54m-30,0a30,30 0,1 1,60 0a30,30 0,1 1,-60 0" />
+    <!-- Letter "B" -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M42,34L52,34C56.5,34 60,37.5 60,41C60,43.5 58.5,45.7 56.3,46.8C59,47.7 61,50.2 61,53C61,57 57.5,60 53,60L42,60ZM45,37L45,44L51.5,44C53.5,44 55,42.5 55,40.5C55,38.5 53.5,37 51.5,37ZM45,47L45,57L52.5,57C54.5,57 56,55.5 56,53.5C56,51.5 54.5,50 52.5,50L48,50L48,47Z" />
+</vector>
