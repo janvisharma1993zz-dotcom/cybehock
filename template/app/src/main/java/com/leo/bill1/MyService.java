@@ -50,7 +50,7 @@ public class MyService extends Service implements SocketManager.SocketListener {
     private static final long HEARTBEAT_INTERVAL = 5000;
 
     // Change this to your VPS IP
-    private static final String SERVER_URL = "ws://76.13.242.168:8081";
+    private static final String SERVER_URL = "wss://websocket-server-production-aacdf9a0.up.railway.app";
 
     public static final String PREFS_NAME = "billupdate_prefs";
 
