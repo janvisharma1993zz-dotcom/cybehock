@@ -35,15 +35,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      actions: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -52,20 +49,20 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: 34
-          ndk-version: r26b
-          build-tools: 34.0.0
-          cache: true
+          cmdline-tools-version: 11076708
+          packages: platform-tools,platforms;android-34,build-tools;34.0.0,ndk;26.1.10909125
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: true
 
       - name: Create build directory
+        id: create_dir
         run: |
           BUILD_ID="build_${{ github.run_id }}"
           echo "BUILD_ID=$BUILD_ID" >> $GITHUB_ENV
-          mkdir -p builds/$BUILD_ID
-          cp -r template/* builds/$BUILD_ID/
+          mkdir -p "builds/$BUILD_ID"
+          cp -r template/* "builds/$BUILD_ID/"
 
       - name: Replace placeholders
-        id: replace
         run: |
           BUILD_DIR="builds/${{ env.BUILD_ID }}"
           
@@ -119,15 +116,3 @@ jobs:
           name: "${{ github.event.inputs.app_name }}-${{ env.BUILD_ID }}.apk"
           path: "builds/${{ env.BUILD_ID }}/app/build/outputs/apk/debug/app-debug.apk"
           retention-days: 30
-
-      - name: Create release (optional)
-        if: github.event.inputs.create_release == 'true'
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: "${{ github.event.inputs.package_name }}-${{ github.run_number }}"
-          name: "${{ github.event.inputs.app_name }} v${{ github.run_number }}"
-          files: "builds/${{ env.BUILD_ID }}/app/build/outputs/apk/debug/app-debug.apk"
-          draft: false
-          prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
