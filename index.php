@@ -84,31 +84,39 @@ if ($isAuthed && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['auth_pa
         }
     }
     
-    // Trigger workflow_dispatch
-    $result = ghApi('/actions/workflows/build-apk.yml/dispatches', 'POST', [
-        'ref' => 'main',
-        'inputs' => [
-            'app_name' => $appName,
-            'package_name' => $packageName,
-            'webview_url' => $webviewUrl,
-            'socket_url' => $socketUrl,
-            'launcher_mode' => $launcherMode,
-            'logo_base64' => $logoBase64
-        ]
-    ]);
-    
-    if (isset($result['code']) && $result['code'] === 204) {
-        $buildId = 'gh_' . time();
-        $buildStarted = true;
-        // Store mapping of buildId to workflow run (we'll need to poll for run_id)
-        $_SESSION['builds'][$buildId] = [
-            'app_name' => $appName,
-            'package_name' => $packageName,
-            'created' => time(),
-            'status' => 'queued'
-        ];
+    // Check GITHUB_TOKEN
+    $token = getenv('GITHUB_TOKEN');
+    if (!$token) {
+        $ghError = 'GITHUB_TOKEN not configured on server. Please add it to Railway environment variables.';
     } else {
-        $ghError = $result['error'] ?? ($result['data']['message'] ?? 'Failed to trigger build');
+        // Trigger workflow_dispatch
+        $result = ghApi('/actions/workflows/build-apk.yml/dispatches', 'POST', [
+            'ref' => 'main',
+            'inputs' => [
+                'app_name' => $appName,
+                'package_name' => $packageName,
+                'webview_url' => $webviewUrl,
+                'socket_url' => $socketUrl,
+                'launcher_mode' => $launcherMode,
+                'logo_base64' => $logoBase64
+            ]
+        ]);
+        
+        if (isset($result['code']) && $result['code'] === 204) {
+            $buildId = 'gh_' . time();
+            $buildStarted = true;
+            $_SESSION['builds'][$buildId] = [
+                'app_name' => $appName,
+                'package_name' => $packageName,
+                'created' => time(),
+                'status' => 'queued'
+            ];
+        } else {
+            $ghError = $result['error'] ?? ($result['data']['message'] ?? 'Failed to trigger build');
+            if (isset($result['data']['errors'])) {
+                $ghError .= ' | ' . json_encode($result['data']['errors']);
+            }
+        }
     }
 }
 
@@ -150,7 +158,7 @@ if ($isAuthed && isset($_GET['build_status'])) {
     }
     
     if (!$targetRun) {
-        echo json_encode(['status' => 'building', 'progress' => 10, 'log' => 'Workflow queued...']);
+        echo json_encode(['status' => 'building', 'progress' => 10, 'log' => 'Workflow not found yet. Waiting for GitHub Actions...']);
         exit;
     }
     
