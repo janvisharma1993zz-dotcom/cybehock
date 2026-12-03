@@ -15,7 +15,6 @@ WORKDIR /var/www/html
 
 # Copy PHP files only (no builds/, uploads/, template/)
 COPY index.php register_token.php ping.php ./
-COPY gdvffr-f34bb-firebase-adminsdk-fbsvc.json ./
 COPY fcm_tokens.json ./
 
 # Apache config for PHP

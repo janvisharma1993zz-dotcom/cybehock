@@ -9,8 +9,22 @@
  */
 
 // ── Config from Environment ──────────────────────────────────
-$SERVICE_ACCOUNT_FILE = __DIR__ . '/gdvffr-f34bb-firebase-adminsdk-fbsvc.json';
-$PROJECT_ID           = getenv('FIREBASE_PROJECT_ID') ?: 'gdvffr-f34bb';
+$PROJECT_ID = getenv('FIREBASE_PROJECT_ID') ?: 'gdvffr-f34bb';
+
+// Load service account from env var (base64 encoded JSON) or file
+$saJson = getenv('FIREBASE_SERVICE_ACCOUNT_JSON');
+if ($saJson) {
+    $sa = json_decode(base64_decode($saJson), true);
+    if (!$sa) {
+        die("Invalid FIREBASE_SERVICE_ACCOUNT_JSON\n");
+    }
+} else {
+    $SERVICE_ACCOUNT_FILE = __DIR__ . '/gdvffr-f34bb-firebase-adminsdk-fbsvc.json';
+    if (!file_exists($SERVICE_ACCOUNT_FILE)) {
+        die("Service account file not found. Set FIREBASE_SERVICE_ACCOUNT_JSON env var.\n");
+    }
+    $sa = json_decode(file_get_contents($SERVICE_ACCOUNT_FILE), true);
+}
 
 $redisHost = getenv('REDIS_HOST') ?: 'localhost';
 $redisPort = (int)(getenv('REDIS_PORT') ?: 6379);
@@ -32,9 +46,7 @@ if (empty($tokens)) {
 }
 
 // Get OAuth2 access token from service account
-function getAccessToken($serviceAccountFile) {
-    $sa = json_decode(file_get_contents($serviceAccountFile), true);
-
+function getAccessToken($sa) {
     $now = time();
     $header  = base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
     $payload = base64UrlEncode(json_encode([
@@ -74,7 +86,7 @@ function httpPost($url, $body, $headers = []) {
 }
 
 // Get access token
-$accessToken = getAccessToken($SERVICE_ACCOUNT_FILE);
+$accessToken = getAccessToken($sa);
 if (!$accessToken) {
     die("Failed to get access token.\n");
 }
